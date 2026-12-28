@@ -54,6 +54,28 @@ fn test_zgemm_complex() {
 
 
 #[test]
+fn sgemm_reversed_rows_and_broadcast_column() {
+    let a = [4., 5., 6., 1., 2., 3.];
+    let b = [2., -1., 3.];
+    let mut c = [1., 2., 99., 3., 4., 99.];
+
+    // SAFETY: A starts at its second row and steps back to its first. Both columns
+    // of B read the same three elements. C writes to disjoint pairs, leaving
+    // one padding element at the end of each row.
+    unsafe {
+        matrixmultiply::sgemm(
+            2, 3, 2,
+            1.,
+            a.as_ptr().add(3), -3, 1,
+            b.as_ptr(), 1, 0,
+            2.,
+            c.as_mut_ptr(), 3, 1,
+        );
+    }
+    assert_eq!(c, [11., 13., 99., 27., 29., 99.]);
+}
+
+#[test]
 fn test_sgemm_strides() {
     test_gemm_strides::<f32>();
 }
